@@ -241,7 +241,7 @@ ENV SCAN: theorems=455495 other_decls=293833 axiom_decls=12
 - **导出文件 MD5 / Export MD5:** `d51f7116fb5fd57d542112ae83042d3c`（与 `verification/v2/export.json` 的参考值一致）
 - **导出文件 SHA-256 / Export SHA-256:** `f7395d97ce50e35cc258bde2fd26be27fd5e9f1b28c65f2a3464d70417fb54af`（与参考值一致）
 - **工具 / Checker(s) used:** `leanexport`（通过）、`lean4lean --import`（未通过，见下）、`leanchecker-paranoid --from-export` 与 `nanoda_bin`（本次提交时尚在运行，未完成）
-- **结果与耗时 / Result & wall time:** `leanexport` PASS（289 s，5,665,725,784 字节）；`lean4lean` FAIL（exit 1，1461 s，外部检查器确定性心跳预算超时）；`leanchecker-paranoid` / `nanoda_bin` 未完成（提交时分别已运行 5 小时 9 分 / 3 小时 2 分）
+- **结果与耗时 / Result & wall time:** `leanexport` PASS（289 s，5,665,725,784 字节）；`lean4lean` FAIL（exit 1，1461 s，外部检查器确定性心跳预算超时）；`leanchecker-paranoid` / `nanoda_bin` **未完成即停**（分别运行 5 小时 16 分 / 3 小时 10 分后按复现者安排停止，无判词）
 
 ```text
 $ lake env "$TOOLCHAIN_BIN/leanexport" BuchstabSwitchingK2.AllEvenOnePlusTwo -- \
@@ -259,17 +259,17 @@ uncaught exception: at BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.momTraj_8_4
 lean4lean_exit=1 elapsed_s=1461
 
 $ "$TOOLCHAIN_BIN/leanchecker-paranoid" --from-export all-even.ndjson
-（本次提交时仍在运行：5 小时 9 分，1 核，约 11 GB，暂无输出）
+（运行 5 小时 16 分后停止，无输出、无判词；未完成）
 
 $ "$TOOLCHAIN_BIN/nanoda_bin" nanoda-v2.json          # num_threads = 8
-（本次提交时仍在运行：3 小时 2 分，约 8 核，约 26 GB，暂无输出）
+（运行 3 小时 10 分后停止，无输出、无判词；未完成）
 ```
 
 判读与说明：
 
 - 导出文件与维护者 `verification/v2/export.json` 的参考摘要**逐位一致**（MD5 与 SHA-256 均相同），说明我在干净检出上从零重建得到的证明项与维护者环境中的完全一致。
 - `lean4lean` 的失败是**外部检查器自身的确定性心跳预算超时**，不是类型错误：`momTraj_8_47T_1` 的证明是 `simp only […] ; exact momStep_8_47T_1_1`，后者是 `decide +kernel` 的大型动态规划判定；同一声明在本次构建中由官方 Lean 内核正常检查通过（`SwMomTrajTabOk_8a.lean` 编译成功），`leanchecker` 回放也通过。`lean4lean` 的 `--config` 只暴露 `etaExpand / inductiveFuel / lazyDelta / recDepth / whnf / whnfEager` 六个内核旋钮，没有心跳预算项，`-D` 参数不被接受，因此无法用更大的预算重跑。按仓库规则，这一项记为**未通过**，不记为通过。
-- `leanchecker-paranoid` 与 `nanoda_bin` 在本次提交时**仍在运行**（分别已运行 5 小时 9 分与 3 小时 2 分，无输出）：它们要从导出文件重检全部约 45 万条定理，耗时远超预期。两者结束后我会追加一次提交补录退出码、判词与耗时；在此之前本节不把它们标为通过。
+- `leanchecker-paranoid` 与 `nanoda_bin` **未完成**：两者要从导出文件重检全部约 45 万条定理，运行 5 小时 16 分 / 3 小时 10 分后仍无任何输出，耗时远超预期；为不继续占用共享主机资源（合计约 9 核 / 33 GB），复现者按安排将它们停止。按仓库规则，本节不把它们标为通过，也不据此对证明作任何结论。
 
 ---
 
@@ -343,5 +343,5 @@ $ "$TOOLCHAIN_BIN/nanoda_bin" nanoda-v2.json          # num_threads = 8
 
 - 未在专用机上运行（共享主机，无法独占）。
 - 未运行 `bash comparator/run_comparator.sh`（可选项）。
-- 完整导出与外部内核复检：见 §6（`leanexport` 通过且摘要与参考值一致；`lean4lean` 未通过；`leanchecker-paranoid` 与 `nanoda_bin` 在本版提交时尚未结束）。
+- 完整导出与外部内核复检：见 §6（`leanexport` 通过且摘要与参考值一致；`lean4lean` 未通过；`leanchecker-paranoid` 与 `nanoda_bin` 未完成即停）。
 - 未改动仓库任何源码；除本报告与 `README.md` 表格行外无任何提交内容。
